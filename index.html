@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diffie-Hellman Key Exchange — Interactive Visualizer & Formula Reference</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .step-card {
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .step-active {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px -8px rgba(79, 70, 229, 0.2);
+            border-color: #6366f1 !important;
+        }
+        .step-hidden {
+            opacity: 0.32;
+            filter: grayscale(70%);
+            pointer-events: none;
+        }
+        /* สีสำหรับโหมดเปรียบเทียบการผสมสี */
+        .color-yellow { background-color: #facc15; }
+        .color-red { background-color: #ef4444; }
+        .color-blue { background-color: #3b82f6; }
+        .color-orange { background-color: #f97316; }
+        .color-green { background-color: #10b981; }
+        .color-brown { background-color: #78350f; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Top Navigation / Repo-style Header -->
+    <nav class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 tracking-tight text-base sm:text-lg">Diffie-Hellman</span>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/60">
+                            Key Exchange
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">Interactive Cryptography Visualizer & Formula Reference</p>
+                </div>
+            </div>
+
+            <!-- View Mode Switcher -->
+            <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200/80">
+                <button id="btn-mode-both" onclick="setMode('both')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white text-slate-900 shadow-sm transition">
+                    🎨 สี + 🔢 สูตร
+                </button>
+                <button id="btn-mode-color" onclick="setMode('color')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+                    🎨 การผสมสี
+                </button>
+                <button id="btn-mode-math" onclick="setMode('math')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition">
+                    🔢 คณิตศาสตร์
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-6">
+        <div class="max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium mb-4">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                Open-Source Educational Resource • Asymmetric Key Agreement
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight leading-tight">
+                การแลกเปลี่ยนกุญแจลับ <span class="text-indigo-600">Diffie-Hellman</span>
+            </h1>
+            <p class="text-slate-600 mt-3 text-base sm:text-lg leading-relaxed">
+                กลไกการสร้าง <strong>Shared Secret Key</strong> ร่วมกันระหว่าง <strong>Alice</strong> และ <strong>Bob</strong> ผ่านเครือข่ายสาธารณะ โดยไม่ต้องส่งรหัสลับส่วนตัวให้กัน และป้องกันผู้ดักฟัง (Eve) ไม่ให้คำนวณหากุญแจได้
+            </p>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 space-y-8 pb-16">
+
+        <!-- Interactive Control Panel -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90">
+            <!-- Step Controller Row -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-indigo-600 text-white font-mono font-bold text-base shadow-sm shadow-indigo-200" id="step-badge">1</span>
+                    <div>
+                        <h2 class="font-bold text-base sm:text-lg text-slate-900" id="step-title">ขั้นที่ 1: กำหนดค่าส่วนกลาง (Public Parameters)</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5" id="step-desc">ทั้งสองฝ่ายตกลงใช้แม่สี "สีเหลือง" และตัวเลขส่วนกลาง g = 2, n = 11 (เปิดเผยต่อสาธารณะได้)</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex items-center gap-2 self-end lg:self-center">
+                    <button onclick="prevStep()" id="btn-prev" disabled class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 font-medium text-xs sm:text-sm hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition">
+                        ← ย้อนกลับ
+                    </button>
+                    <button onclick="nextStep()" id="btn-next" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-medium text-xs sm:text-sm hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition flex items-center gap-1.5">
+                        <span>ขั้นต่อไป</span> →
+                    </button>
+                    <button onclick="showAllSteps()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium text-xs sm:text-sm hover:bg-slate-200/80 transition">
+                        แสดงทั้งหมด
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden my-4">
+                <div id="progress-bar" class="bg-indigo-600 h-full transition-all duration-500" style="width: 25%"></div>
+            </div>
+
+            <!-- Live Parameter Inputs -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
+                <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+                    <span class="px-2 py-0.5 rounded bg-slate-100 font-mono text-xs font-semibold text-slate-700">Playground</span>
+                    <span>ปรับเปลี่ยนตัวเลขเพื่อทดสอบการคำนวณแบบเรียลไทม์:</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <label class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs sm:text-sm">
+                        <span class="text-slate-500 font-mono">g (Base):</span>
+                        <input type="number" id="input-g" value="2" min="2" max="50" onchange="recalculate()" class="w-12 text-center font-mono font-bold text-slate-900 bg-white border border-slate-200 rounded-lg py-0.5 focus:outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs sm:text-sm">
+                        <span class="text-slate-500 font-mono">n (Prime):</span>
+                        <input type="number" id="input-n" value="11" min="3" max="997" onchange="recalculate()" class="w-14 text-center font-mono font-bold text-slate-900 bg-white border border-slate-200 rounded-lg py-0.5 focus:outline-none focus:border-indigo-500">
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-rose-50/60 px-2.5 py-1.5 rounded-xl border border-rose-200 text-xs sm:text-sm">
+                        <span class="text-rose-700 font-mono font-medium">x (Alice):</span>
+                        <input type="number" id="input-x" value="3" min="1" max="50" onchange="recalculate()" class="w-12 text-center font-mono font-bold text-rose-700 bg-white border border-rose-200 rounded-lg py-0.5 focus:outline-none focus:border-rose-500">
+                    </label>
+                    <label class="flex items-center gap-1.5 bg-blue-50/60 px-2.5 py-1.5 rounded-xl border border-blue-200 text-xs sm:text-sm">
+                        <span class="text-blue-700 font-mono font-medium">y (Bob):</span>
+                        <input type="number" id="input-y" value="4" min="1" max="50" onchange="recalculate()" class="w-12 text-center font-mono font-bold text-blue-700 bg-white border border-blue-200 rounded-lg py-0.5 focus:outline-none focus:border-blue-500">
+                    </label>
+                    
+                    <div class="flex items-center gap-1.5 ml-auto sm:ml-0">
+                        <button onclick="randomizeValues()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition" title="สุ่มตัวเลขชุดใหม่">
+                            🎲 สุ่มค่า
+                        </button>
+                        <button onclick="resetDefault()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition" title="รีเซ็ตกลับเป็นค่าเริ่มต้น">
+                            ↺ ค่าเริ่มต้น
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prime Warning Banner (Hidden unless n is not prime) -->
+            <div id="prime-warning" class="hidden mt-3 px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                <span>⚠️</span>
+                <span>ข้อแนะนำทางคณิตศาสตร์: ค่า <strong>n (<span class="val-n"></span>)</strong> ไม่ใช่จำนวนเฉพาะ (Prime Number) ในทางปฏิบัติควรใช้จำนวนเฉพาะเพื่อความปลอดภัยสูงสุด</span>
+            </div>
+        </section>
+
+        <!-- 3-Column Interactive Architecture: Alice | Public Network (Eve) | Bob -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN: ALICE -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center text-xl">👩🏻‍💻</div>
+                        <div>
+                            <span class="text-[11px] font-mono font-semibold text-rose-600 uppercase tracking-wider">Party A</span>
+                            <h3 class="font-bold text-base text-slate-900">Alice (อลิส)</h3>
+                        </div>
+                    </div>
+                    <span class="text-[11px] bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg font-mono">Client</span>
+                </div>
+
+                <!-- Alice Step 1 -->
+                <div id="alice-s1" class="step-card mt-4 p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80">
+                    <div class="text-xs font-semibold text-slate-500 mb-1.5">1. รับค่าตั้งต้นส่วนกลาง</div>
+                    <div class="color-view flex items-center gap-2 mb-2">
+                        <span class="w-4 h-4 rounded-full color-yellow border border-yellow-600/40 inline-block"></span>
+                        <span class="text-xs font-medium text-slate-700">แม่สีตั้งต้น: <strong>สีเหลือง</strong></span>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white px-3 py-2 rounded-lg border border-slate-200/80 text-slate-700">
+                        g = <span class="val-g font-bold text-slate-900">2</span>, n = <span class="val-n font-bold text-slate-900">11</span>
+                    </div>
+                </div>
+
+                <!-- Alice Step 2 -->
+                <div id="alice-s2" class="step-card step-hidden mt-3 p-3.5 rounded-xl bg-rose-50/50 border border-rose-200/80">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs font-semibold text-rose-700">2. สร้างรหัสลับส่วนตัว</span>
+                        <span class="text-[10px] font-mono bg-rose-600 text-white px-2 py-0.5 rounded">PRIVATE</span>
+                    </div>
+                    <div class="color-view flex items-center gap-2 mb-2">
+                        <span class="w-4 h-4 rounded-full color-red border border-red-700/40 inline-block"></span>
+                        <span class="text-xs font-medium text-rose-900">แอบเลือก: <strong>สีแดง</strong></span>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white px-3 py-2 rounded-lg border border-rose-200 text-rose-700">
+                        x = <span class="val-x font-bold text-sm">3</span> <span class="text-slate-400 text-[11px]">(เก็บไว้ในใจ)</span>
+                    </div>
+                </div>
+
+                <!-- Alice Step 3 -->
+                <div id="alice-s3" class="step-card step-hidden mt-3 p-3.5 rounded-xl bg-orange-50/50 border border-orange-200/80">
+                    <div class="text-xs font-semibold text-orange-800 mb-1.5">3. คำนวณ Public Key ส่งให้ Bob</div>
+                    <div class="color-view flex items-center gap-1.5 text-xs mb-2 bg-white p-2 rounded-lg border border-orange-200/60">
+                        <span class="w-3.5 h-3.5 rounded-full color-yellow inline-block"></span> เหลือง +
+                        <span class="w-3.5 h-3.5 rounded-full color-red inline-block"></span> แดง =
+                        <span class="w-4 h-4 rounded-full color-orange inline-block"></span> <strong class="text-orange-700">สีส้ม</strong>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white p-2.5 rounded-lg border border-orange-200/80 space-y-1">
+                        <div class="text-slate-400">X = g<sup>x</sup> mod n</div>
+                        <div class="text-slate-700">X = <span class="val-g">2</span><sup><span class="val-x">3</span></sup> mod <span class="val-n">11</span></div>
+                        <div class="text-orange-600 font-bold text-sm pt-0.5">ส่ง X = <span class="val-X">8</span> →</div>
+                    </div>
+                </div>
+
+                <!-- Alice Step 4 -->
+                <div id="alice-s4" class="step-card step-hidden mt-3 p-4 rounded-xl bg-emerald-50/70 border-2 border-emerald-400">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs font-bold text-emerald-800">4. คำนวณกุญแจลับร่วม</span>
+                        <span class="text-[10px] font-mono bg-emerald-600 text-white px-2 py-0.5 rounded">SECRET KEY</span>
+                    </div>
+                    <div class="color-view flex items-center gap-1.5 text-xs mb-2 bg-white p-2 rounded-lg border border-emerald-200">
+                        <span class="w-3.5 h-3.5 rounded-full color-green inline-block"></span> เขียว(Bob) +
+                        <span class="w-3.5 h-3.5 rounded-full color-red inline-block"></span> แดง =
+                        <span class="w-4 h-4 rounded-full color-brown inline-block"></span> <strong class="text-amber-900">สีน้ำตาล</strong>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white p-2.5 rounded-lg border border-emerald-200 space-y-1">
+                        <div class="text-slate-400">K<sub>A</sub> = Y<sup>x</sup> mod n</div>
+                        <div class="text-slate-700">K<sub>A</sub> = <span class="val-Y">5</span><sup><span class="val-x">3</span></sup> mod <span class="val-n">11</span> = <span class="val-YpowX">125</span> mod <span class="val-n">11</span></div>
+                        <div class="text-emerald-700 font-bold text-base pt-1 border-t border-slate-100">
+                            🔑 K<sub>A</sub> = <span class="val-KA text-lg underline">4</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER COLUMN: PUBLIC CHANNEL & EVE -->
+            <div class="lg:col-span-4 flex flex-col gap-4">
+                <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md border border-slate-800">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-lg">🌐</span>
+                            <div>
+                                <h3 class="font-bold text-sm text-slate-100">Public Network</h3>
+                                <p class="text-[11px] text-slate-400">ช่องทางสื่อสารสาธารณะ (ไม่ปลอดภัย)</p>
+                            </div>
+                        </div>
+                        <span class="bg-red-500/15 text-red-400 border border-red-500/30 text-[10px] font-mono px-2 py-1 rounded-md">
+                            🕵️‍♂️ Eve (ดักฟัง)
+                        </span>
+                    </div>
+
+                    <!-- Public Step 1 -->
+                    <div id="pub-s1" class="step-card mt-4 p-3 rounded-xl bg-slate-800/70 border border-slate-700/80">
+                        <div class="text-[11px] text-slate-400 mb-1.5">📢 ค่าส่วนกลางที่เปิดเผย:</div>
+                        <div class="flex items-center justify-between bg-slate-950/60 px-3 py-2 rounded-lg">
+                            <div class="color-view flex items-center gap-2 text-xs text-slate-200">
+                                <span class="w-3.5 h-3.5 rounded-full color-yellow inline-block"></span> สีเหลือง
+                            </div>
+                            <div class="math-view font-mono text-xs text-amber-300">
+                                g = <span class="val-g">2</span>, n = <span class="val-n">11</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Public Step 2 -->
+                    <div id="pub-s2" class="step-card step-hidden mt-3 p-3 rounded-xl bg-slate-800/30 border border-dashed border-slate-700 text-center">
+                        <p class="text-xs text-slate-400">🔒 ต่างฝ่ายต่างสร้างเลขลับในเครื่องตัวเอง<br><span class="text-slate-300 font-medium">ไม่มีการส่ง x หรือ y ผ่านเครือข่าย</span></p>
+                    </div>
+
+                    <!-- Public Step 3 -->
+                    <div id="pub-s3" class="step-card step-hidden mt-3 p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2.5">
+                        <div class="text-[11px] font-mono text-indigo-300 uppercase tracking-wider">📡 Public Key Exchange</div>
+                        
+                        <div class="bg-slate-950/70 p-2.5 rounded-lg border-l-4 border-orange-500 flex items-center justify-between">
+                            <div class="text-xs">
+                                <span class="text-rose-400 font-semibold">Alice</span> → <span class="text-blue-400 font-semibold">Bob</span>
+                                <div class="color-view text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                                    ส่ง <span class="w-2.5 h-2.5 rounded-full color-orange inline-block"></span> สีส้ม
+                                </div>
+                            </div>
+                            <div class="math-view font-mono text-sm font-bold text-orange-400">
+                                X = <span class="val-X">8</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/70 p-2.5 rounded-lg border-l-4 border-emerald-500 flex items-center justify-between">
+                            <div class="text-xs">
+                                <span class="text-blue-400 font-semibold">Bob</span> → <span class="text-rose-400 font-semibold">Alice</span>
+                                <div class="color-view text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                                    ส่ง <span class="w-2.5 h-2.5 rounded-full color-green inline-block"></span> สีเขียว
+                                </div>
+                            </div>
+                            <div class="math-view font-mono text-sm font-bold text-emerald-400">
+                                Y = <span class="val-Y">5</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Public Step 4 -->
+                    <div id="pub-s4" class="step-card step-hidden mt-3 p-3.5 rounded-xl bg-red-950/40 border border-red-500/30">
+                        <div class="flex items-start gap-2.5">
+                            <span class="text-xl">🛡️</span>
+                            <div class="text-xs space-y-1">
+                                <div class="font-semibold text-red-300">ทำไมแฮกเกอร์ (Eve) ถึงถอดรหัสไม่ได้?</div>
+                                <p class="text-slate-300 leading-relaxed">
+                                    Eve รู้เพียง <span class="font-mono text-amber-300">g=<span class="val-g">2</span>, n=<span class="val-n">11</span>, X=<span class="val-X">8</span>, Y=<span class="val-Y">5</span></span> แต่การย้อนกลับไปหา <span class="font-mono text-rose-300">x</span> หรือ <span class="font-mono text-blue-300">y</span> ติดปัญหา <strong>Discrete Logarithm Problem</strong> (เปรียบเหมือนการแยกสีส้มกลับเป็นสีแดง)
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Match Success Card -->
+                <div id="match-banner" class="hidden bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-5 shadow-md text-center">
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-medium mb-2">
+                        ✓ Key Agreement Verified
+                    </div>
+                    <h4 class="font-bold text-base">สร้างกุญแจลับตรงกันสำเร็จ!</h4>
+                    <div class="mt-3 bg-slate-950/25 rounded-xl py-2.5 px-4 inline-flex items-center gap-4 font-mono text-base font-bold border border-white/15">
+                        <span>K<sub>A</sub> = <span class="val-KA">4</span></span>
+                        <span class="text-emerald-200">===</span>
+                        <span>K<sub>B</sub> = <span class="val-KB">4</span></span>
+                    </div>
+                    <p class="text-xs text-emerald-100 mt-2.5">สามารถนำกุญแจนี้ไปใช้เข้ารหัสข้อมูลแบบ Symmetric (เช่น AES) ต่อได้ทันที</p>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: BOB -->
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-xl">👨🏻‍💻</div>
+                        <div>
+                            <span class="text-[11px] font-mono font-semibold text-blue-600 uppercase tracking-wider">Party B</span>
+                            <h3 class="font-bold text-base text-slate-900">Bob (บ็อบ)</h3>
+                        </div>
+                    </div>
+                    <span class="text-[11px] bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg font-mono">Server</span>
+                </div>
+
+                <!-- Bob Step 1 -->
+                <div id="bob-s1" class="step-card mt-4 p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/80">
+                    <div class="text-xs font-semibold text-slate-500 mb-1.5">1. รับค่าตั้งต้นส่วนกลาง</div>
+                    <div class="color-view flex items-center gap-2 mb-2">
+                        <span class="w-4 h-4 rounded-full color-yellow border border-yellow-600/40 inline-block"></span>
+                        <span class="text-xs font-medium text-slate-700">แม่สีตั้งต้น: <strong>สีเหลือง</strong></span>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white px-3 py-2 rounded-lg border border-slate-200/80 text-slate-700">
+                        g = <span class="val-g font-bold text-slate-900">2</span>, n = <span class="val-n font-bold text-slate-900">11</span>
+                    </div>
+                </div>
+
+                <!-- Bob Step 2 -->
+                <div id="bob-s2" class="step-card step-hidden mt-3 p-3.5 rounded-xl bg-blue-50/50 border border-blue-200/80">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs font-semibold text-blue-700">2. สร้างรหัสลับส่วนตัว</span>
+                        <span class="text-[10px] font-mono bg-blue-600 text-white px-2 py-0.5 rounded">PRIVATE</span>
+                    </div>
+                    <div class="color-view flex items-center gap-2 mb-2">
+                        <span class="w-4 h-4 rounded-full color-blue border border-blue-700/40 inline-block"></span>
+                        <span class="text-xs font-medium text-blue-900">แอบเลือก: <strong>สีน้ำเงิน</strong></span>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white px-3 py-2 rounded-lg border border-blue-200 text-blue-700">
+                        y = <span class="val-y font-bold text-sm">4</span> <span class="text-slate-400 text-[11px]">(เก็บไว้ในใจ)</span>
+                    </div>
+                </div>
+
+                <!-- Bob Step 3 -->
+                <div id="bob-s3" class="step-card step-hidden mt-3 p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/80">
+                    <div class="text-xs font-semibold text-emerald-800 mb-1.5">3. คำนวณ Public Key ส่งให้ Alice</div>
+                    <div class="color-view flex items-center gap-1.5 text-xs mb-2 bg-white p-2 rounded-lg border border-emerald-200/60">
+                        <span class="w-3.5 h-3.5 rounded-full color-yellow inline-block"></span> เหลือง +
+                        <span class="w-3.5 h-3.5 rounded-full color-blue inline-block"></span> น้ำเงิน =
+                        <span class="w-4 h-4 rounded-full color-green inline-block"></span> <strong class="text-emerald-700">สีเขียว</strong>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white p-2.5 rounded-lg border border-emerald-200/80 space-y-1">
+                        <div class="text-slate-400">Y = g<sup>y</sup> mod n</div>
+                        <div class="text-slate-700">Y = <span class="val-g">2</span><sup><span class="val-y">4</span></sup> mod <span class="val-n">11</span></div>
+                        <div class="text-emerald-600 font-bold text-sm pt-0.5">← ส่ง Y = <span class="val-Y">5</span></div>
+                    </div>
+                </div>
+
+                <!-- Bob Step 4 -->
+                <div id="bob-s4" class="step-card step-hidden mt-3 p-4 rounded-xl bg-emerald-50/70 border-2 border-emerald-400">
+                    <div class="flex justify-between items-center mb-1.5">
+                        <span class="text-xs font-bold text-emerald-800">4. คำนวณกุญแจลับร่วม</span>
+                        <span class="text-[10px] font-mono bg-emerald-600 text-white px-2 py-0.5 rounded">SECRET KEY</span>
+                    </div>
+                    <div class="color-view flex items-center gap-1.5 text-xs mb-2 bg-white p-2 rounded-lg border border-emerald-200">
+                        <span class="w-3.5 h-3.5 rounded-full color-orange inline-block"></span> ส้ม(Alice) +
+                        <span class="w-3.5 h-3.5 rounded-full color-blue inline-block"></span> น้ำเงิน =
+                        <span class="w-4 h-4 rounded-full color-brown inline-block"></span> <strong class="text-amber-900">สีน้ำตาล</strong>
+                    </div>
+                    <div class="math-view text-xs font-mono bg-white p-2.5 rounded-lg border border-emerald-200 space-y-1">
+                        <div class="text-slate-400">K<sub>B</sub> = X<sup>y</sup> mod n</div>
+                        <div class="text-slate-700">K<sub>B</sub> = <span class="val-X">8</span><sup><span class="val-y">4</span></sup> mod <span class="val-n">11</span> = <span class="val-XpowY">4096</span> mod <span class="val-n">11</span></div>
+                        <div class="text-emerald-700 font-bold text-base pt-1 border-t border-slate-100">
+                            🔑 K<sub>B</sub> = <span class="val-KB text-lg underline">4</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Formula Cheat Sheet & Mathematical Reference -->
+        <section class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/90 shadow-sm space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <div>
+                    <h2 class="font-bold text-lg sm:text-xl text-slate-900 flex items-center gap-2">
+                        <span class="text-indigo-600">∑</span> สรุปสูตรและขั้นตอนการทำงาน (Formula Cheat Sheet)
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">สรุปสมการคณิตศาสตร์ทั้งหมดของ Diffie-Hellman (ตัวเลขอัปเดตตามค่าที่คุณเลือกด้านบน)</p>
+                </div>
+                <span class="text-xs font-mono bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg self-start sm:self-center">
+                    Modular Arithmetic
+                </span>
+            </div>
+
+            <!-- 4 Formula Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Card 1 -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-mono font-bold text-indigo-600 uppercase">01 • Public Setup</span>
+                        <h3 class="font-bold text-sm text-slate-900 mt-1">กำหนดค่าส่วนกลาง</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">เลือกจำนวนเฉพาะ <code class="font-mono text-slate-800">n</code> และค่าฐาน Primitive Root <code class="font-mono text-slate-800">g</code></p>
+                    </div>
+                    <div class="mt-4 bg-white p-2.5 rounded-lg border border-slate-200 font-mono text-xs text-slate-800">
+                        g = <span class="val-g font-bold text-indigo-600">2</span>, n = <span class="val-n font-bold text-indigo-600">11</span>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-mono font-bold text-orange-600 uppercase">02 • Public Keys</span>
+                        <h3 class="font-bold text-sm text-slate-900 mt-1">สร้างค่าสำหรับส่งข้าม</h3>
+                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">นำเลขลับ (<code class="font-mono">x, y</code>) มายกกำลังฐานแล้วหารเอาเศษด้วย <code class="font-mono">n</code></p>
+                    </div>
+                    <div class="mt-4 bg-white p-2.5 rounded-lg border border-slate-200 font-mono text-xs space-y-1">
+                        <div>X = <span class="val-g">2</span><sup><span class="val-x">3</span></sup> mod <span class="val-n">11</span> = <span class="val-X font-bold text-orange-600">8</span></div>
+                        <div>Y = <span class="val-g">2</span><sup><span class="val-y">4</span></sup> mod <span class="val-n">11</span> = <span class="val-Y font-bold text-emerald-600">5</span></div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-mono font-bold text-emerald-700 uppercase">03 • Shared Secret</span>
+                        <h3 class="font-bold text-sm text-slate-900 mt-1">คำนวณกุญแจลับร่วม</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">นำค่าที่ได้รับจากอีกฝ่าย มายกกำลังด้วยเลขลับของตัวเอง</p>
+                    </div>
+                    <div class="mt-4 bg-white p-2.5 rounded-lg border border-emerald-200 font-mono text-xs space-y-1">
+                        <div>K<sub>A</sub> = <span class="val-Y">5</span><sup><span class="val-x">3</span></sup> mod <span class="val-n">11</span> = <span class="val-KA font-bold text-emerald-700">4</span></div>
+                        <div>K<sub>B</sub> = <span class="val-X">8</span><sup><span class="val-y">4</span></sup> mod <span class="val-n">11</span> = <span class="val-KB font-bold text-emerald-700">4</span></div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-200/80 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[11px] font-mono font-bold text-indigo-700 uppercase">04 • Math Proof</span>
+                        <h3 class="font-bold text-sm text-slate-900 mt-1">บทพิสูจน์ความเท่ากัน</h3>
+                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">ตามสมบัติของเลขยกกำลัง การสลับลำดับยกกำลังให้ผลลัพธ์เท่ากันเสมอ</p>
+                    </div>
+                    <div class="mt-4 bg-white p-2.5 rounded-lg border border-indigo-200/80 font-mono text-[11px] text-indigo-900 leading-relaxed">
+                        (g<sup>y</sup>)<sup>x</sup> mod n ≡ (g<sup>x</sup>)<sup>y</sup> mod n<br>
+                        <span class="text-indigo-600 font-bold">= g<sup>xy</sup> mod n = <span class="val-KA">4</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real-world HTTPS & Code Implementation Split -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+                <!-- HTTPS Context -->
+                <div class="lg:col-span-5 p-5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800 bg-white px-2.5 py-1 rounded-lg border border-slate-200 mb-3">
+                            <span>🔒</span> การประยุกต์ใช้จริงใน HTTPS (TLS Handshake)
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                            เมื่อคุณเข้าเว็บไซต์ <strong>HTTPS</strong> เบราว์เซอร์และเซิร์ฟเวอร์จะใช้เวอร์ชันอัปเกรดที่ชื่อ <strong>ECDHE</strong> (Elliptic Curve Diffie-Hellman Ephemeral) เพื่อสร้างกุญแจชั่วคราวร่วมกัน จากนั้นจึงส่งไม้ต่อให้ <strong>AES</strong> เข้ารหัสข้อมูลทั้งหน้าเว็บ
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-200/80 text-xs text-slate-500">
+                        <strong class="text-slate-700">หมายเหตุความปลอดภัย:</strong> ในโลกจริงต้องใช้คู่กับ <em>Digital Certificate</em> เพื่อป้องกันการปลอมตัวเป็นคนกลาง (Man-in-the-Middle Attack)
+                    </div>
+                </div>
+
+                <!-- Code Snippet Reference -->
+                <div class="lg:col-span-7 bg-slate-900 rounded-xl p-4 sm:p-5 text-slate-200 border border-slate-800 flex flex-col justify-between">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <button onclick="switchCodeTab('python')" id="tab-python" class="px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-indigo-600 text-white transition">Python</button>
+                            <button onclick="switchCodeTab('js')" id="tab-js" class="px-2.5 py-1 rounded-md text-xs font-mono font-medium text-slate-400 hover:text-white transition">JavaScript</button>
+                        </div>
+                        <button onclick="copyCode()" id="btn-copy-code" class="text-xs font-mono text-slate-400 hover:text-white flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-md transition">
+                            <span id="copy-label">คัดลอกโค้ด</span>
+                        </button>
+                    </div>
+
+                    <pre id="code-python" class="font-mono text-xs sm:text-[13px] text-emerald-300 overflow-x-auto pt-3 leading-relaxed"><code># 1. ค่าส่วนกลาง (Public Parameters)
+g, n = <span class="val-g text-amber-300">2</span>, <span class="val-n text-amber-300">11</span>
+
+# 2. เลขลับส่วนตัวของแต่ละฝ่าย (Private Keys)
+x, y = <span class="val-x text-rose-300">3</span>, <span class="val-y text-blue-300">4</span>
+
+# 3. คำนวณค่า Public Key เพื่อส่งแลกเปลี่ยนกัน
+X = pow(g, x, n)  # Alice ส่ง <span class="val-X">8</span>
+Y = pow(g, y, n)  # Bob ส่ง <span class="val-Y">5</span>
+
+# 4. คำนวณกุญแจลับร่วมกัน (Shared Secret Key)
+K_A = pow(Y, x, n)  # ผลลัพธ์ = <span class="val-KA">4</span>
+K_B = pow(X, y, n)  # ผลลัพธ์ = <span class="val-KB">4</span>
+assert K_A == K_B</code></pre>
+
+                    <pre id="code-js" class="hidden font-mono text-xs sm:text-[13px] text-sky-300 overflow-x-auto pt-3 leading-relaxed"><code>// ฟังก์ชันยกกำลังแบบ Modular (Modular Exponentiation)
+const modPow = (base, exp, mod) => (BigInt(base) ** BigInt(exp)) % BigInt(mod);
+
+const g = <span class="val-g text-amber-300">2</span>, n = <span class="val-n text-amber-300">11</span>; // ค่าส่วนกลาง
+const x = <span class="val-x text-rose-300">3</span>, y = <span class="val-y text-blue-300">4</span>; // เลขลับส่วนตัว
+
+const X = modPow(g, x, n); // Alice ส่ง <span class="val-X">8</span>n
+const Y = modPow(g, y, n); // Bob ส่ง <span class="val-Y">5</span>n
+
+const K_A = modPow(Y, x, n); // ผลลัพธ์ = <span class="val-KA">4</span>n
+const K_B = modPow(X, y, n); // ผลลัพธ์ = <span class="val-KB">4</span>n
+console.log(K_A === K_B); // true</code></pre>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Clean GitHub-ready Footer -->
+    <footer class="border-t border-slate-200 bg-white py-6 px-4">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-700">Diffie-Hellman Key Exchange Visualizer</span>
+                <span>•</span>
+                <span>Interactive Cryptography Learning Resource</span>
+            </div>
+            <div class="font-mono text-[11px] text-slate-400">
+                HTML • Tailwind CSS • Vanilla JS
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 4;
+        let currentCodeTab = 'python';
+
+        const stepInfo = {
+            1: {
+                title: "ขั้นที่ 1: กำหนดค่าส่วนกลาง (Public Parameters)",
+                desc: "ทั้งสองฝ่ายตกลงใช้แม่สี 'สีเหลือง' และตัวเลขส่วนกลาง g, n (เปิดเผยต่อสาธารณะได้)"
+            },
+            2: {
+                title: "ขั้นที่ 2: ต่างฝ่ายต่างสร้างรหัสลับส่วนตัว (Private Keys)",
+                desc: "Alice แอบเลือก 'สีแดง (x)' และ Bob แอบเลือก 'สีน้ำเงิน (y)' เก็บไว้ในเครื่องตัวเอง ห้ามส่งผ่านเน็ต"
+            },
+            3: {
+                title: "ขั้นที่ 3: ผสมกับค่าส่วนกลางแล้วส่งแลกเปลี่ยนกัน (Public Exchange)",
+                desc: "Alice ส่งค่า X และ Bob ส่งค่า Y สวนทางกันผ่านเครือข่ายสาธารณะ (แฮกเกอร์เห็นค่านี้ แต่ย้อนกลับไม่ได้)"
+            },
+            4: {
+                title: "ขั้นที่ 4: คำนวณกุญแจลับร่วมกัน (Shared Secret Key)",
+                desc: "ทั้งคู่ต่างนำค่าที่ได้รับมาคำนวณต่อด้วยเลขลับของตน จนได้กุญแจลับตัวเดียวกันเป๊ะ!"
+            }
+        };
+
+        // ตรวจสอบจำนวนเฉพาะเบื้องต้น
+        function isPrime(num) {
+            if (num <= 1) return false;
+            if (num <= 3) return true;
+            if (num % 2 === 0 || num % 3 === 0) return false;
+            for (let i = 5; i * i <= num; i += 6) {
+                if (num % i === 0 || num % (i + 2) === 0) return false;
+            }
+            return true;
+        }
+
+        // คำนวณเลขยกกำลังแบบ Modular ด้วย BigInt ป้องกันเลขล้น
+        function modPow(base, exp, mod) {
+            if (mod <= 0) return 0;
+            let result = 1n;
+            let b = BigInt(base) % BigInt(mod);
+            let e = BigInt(exp);
+            let m = BigInt(mod);
+            while (e > 0n) {
+                if (e % 2n === 1n) result = (result * b) % m;
+                e = e >> 1n;
+                b = (b * b) % m;
+            }
+            return Number(result);
+        }
+
+        function recalculate() {
+            const g = Math.max(2, parseInt(document.getElementById('input-g').value) || 2);
+            const n = Math.max(3, parseInt(document.getElementById('input-n').value) || 11);
+            const x = Math.max(1, parseInt(document.getElementById('input-x').value) || 3);
+            const y = Math.max(1, parseInt(document.getElementById('input-y').value) || 4);
+
+            // แสดงคำเตือนหาก n ไม่ใช่จำนวนเฉพาะ
+            const primeWarning = document.getElementById('prime-warning');
+            if (!isPrime(n)) {
+                primeWarning.classList.remove('hidden');
+            } else {
+                primeWarning.classList.add('hidden');
+            }
+
+            const X = modPow(g, x, n);
+            const Y = modPow(g, y, n);
+            const KA = modPow(Y, x, n);
+            const KB = modPow(X, y, n);
+
+            const rawYpowX = Math.pow(Y, x);
+            const rawXpowY = Math.pow(X, y);
+
+            document.querySelectorAll('.val-g').forEach(el => el.textContent = g);
+            document.querySelectorAll('.val-n').forEach(el => el.textContent = n);
+            document.querySelectorAll('.val-x').forEach(el => el.textContent = x);
+            document.querySelectorAll('.val-y').forEach(el => el.textContent = y);
+            document.querySelectorAll('.val-X').forEach(el => el.textContent = X);
+            document.querySelectorAll('.val-Y').forEach(el => el.textContent = Y);
+            document.querySelectorAll('.val-KA').forEach(el => el.textContent = KA);
+            document.querySelectorAll('.val-KB').forEach(el => el.textContent = KB);
+
+            document.querySelectorAll('.val-YpowX').forEach(el => {
+                el.textContent = rawYpowX <= 10000000 ? rawYpowX : `${Y}^${x}`;
+            });
+            document.querySelectorAll('.val-XpowY').forEach(el => {
+                el.textContent = rawXpowY <= 10000000 ? rawXpowY : `${X}^${y}`;
+            });
+        }
+
+        function randomizeValues() {
+            const primes = [11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
+            const bases = [2, 3, 5, 6, 7];
+            const randomN = primes[Math.floor(Math.random() * primes.length)];
+            const randomG = bases[Math.floor(Math.random() * bases.length)];
+            const randomX = Math.floor(Math.random() * 8) + 2;
+            let randomY = Math.floor(Math.random() * 8) + 2;
+            if (randomY === randomX) randomY++;
+
+            document.getElementById('input-g').value = randomG;
+            document.getElementById('input-n').value = randomN;
+            document.getElementById('input-x').value = randomX;
+            document.getElementById('input-y').value = randomY;
+            recalculate();
+        }
+
+        function resetDefault() {
+            document.getElementById('input-g').value = 2;
+            document.getElementById('input-n').value = 11;
+            document.getElementById('input-x').value = 3;
+            document.getElementById('input-y').value = 4;
+            recalculate();
+        }
+
+        function updateUI() {
+            document.getElementById('step-badge').textContent = currentStep;
+            document.getElementById('step-title').textContent = stepInfo[currentStep].title;
+            document.getElementById('step-desc').textContent = stepInfo[currentStep].desc;
+            document.getElementById('progress-bar').style.width = `${(currentStep / totalSteps) * 100}%`;
+
+            document.getElementById('btn-prev').disabled = (currentStep === 1);
+            const btnNext = document.getElementById('btn-next');
+            if (currentStep === totalSteps) {
+                btnNext.innerHTML = '<span>เริ่มใหม่</span> ↺';
+                btnNext.classList.replace('bg-indigo-600', 'bg-emerald-600');
+                btnNext.classList.replace('hover:bg-indigo-700', 'hover:bg-emerald-700');
+            } else {
+                btnNext.innerHTML = '<span>ขั้นต่อไป</span> →';
+                btnNext.classList.replace('bg-emerald-600', 'bg-indigo-600');
+                btnNext.classList.replace('hover:bg-emerald-700', 'hover:bg-indigo-700');
+            }
+
+            for (let i = 1; i <= totalSteps; i++) {
+                const cards = [
+                    document.getElementById(`alice-s${i}`),
+                    document.getElementById(`pub-s${i}`),
+                    document.getElementById(`bob-s${i}`)
+                ];
+
+                cards.forEach(card => {
+                    if (!card) return;
+                    if (i <= currentStep) {
+                        card.classList.remove('step-hidden');
+                    } else {
+                        card.classList.add('step-hidden');
+                    }
+
+                    if (i === currentStep) {
+                        card.classList.add('step-active');
+                    } else {
+                        card.classList.remove('step-active');
+                    }
+                });
+            }
+
+            const matchBanner = document.getElementById('match-banner');
+            if (currentStep === 4) {
+                matchBanner.classList.remove('hidden');
+            } else {
+                matchBanner.classList.add('hidden');
+            }
+        }
+
+        function nextStep() {
+            currentStep = currentStep < totalSteps ? currentStep + 1 : 1;
+            updateUI();
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateUI();
+            }
+        }
+
+        function showAllSteps() {
+            currentStep = 4;
+            updateUI();
+        }
+
+        function setMode(mode) {
+            const colorEls = document.querySelectorAll('.color-view');
+            const mathEls = document.querySelectorAll('.math-view');
+
+            ['both', 'color', 'math'].forEach(m => {
+                const btn = document.getElementById(`btn-mode-${m}`);
+                if (m === mode) {
+                    btn.className = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white text-slate-900 shadow-sm transition";
+                } else {
+                    btn.className = "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+                }
+            });
+
+            if (mode === 'both') {
+                colorEls.forEach(el => el.classList.remove('hidden'));
+                mathEls.forEach(el => el.classList.remove('hidden'));
+            } else if (mode === 'color') {
+                colorEls.forEach(el => el.classList.remove('hidden'));
+                mathEls.forEach(el => el.classList.add('hidden'));
+            } else if (mode === 'math') {
+                colorEls.forEach(el => el.classList.add('hidden'));
+                mathEls.forEach(el => el.classList.remove('hidden'));
+            }
+        }
+
+        function switchCodeTab(lang) {
+            currentCodeTab = lang;
+            const pyCode = document.getElementById('code-python');
+            const jsCode = document.getElementById('code-js');
+            const pyTab = document.getElementById('tab-python');
+            const jsTab = document.getElementById('tab-js');
+
+            if (lang === 'python') {
+                pyCode.classList.remove('hidden');
+                jsCode.classList.add('hidden');
+                pyTab.className = "px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-indigo-600 text-white transition";
+                jsTab.className = "px-2.5 py-1 rounded-md text-xs font-mono font-medium text-slate-400 hover:text-white transition";
+            } else {
+                pyCode.classList.add('hidden');
+                jsCode.classList.remove('hidden');
+                jsTab.className = "px-2.5 py-1 rounded-md text-xs font-mono font-medium bg-indigo-600 text-white transition";
+                pyTab.className = "px-2.5 py-1 rounded-md text-xs font-mono font-medium text-slate-400 hover:text-white transition";
+            }
+        }
+
+        function copyCode() {
+            const codeEl = document.getElementById(currentCodeTab === 'python' ? 'code-python' : 'code-js');
+            const textToCopy = codeEl.innerText;
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const label = document.getElementById('copy-label');
+            label.textContent = '✓ คัดลอกแล้ว';
+            setTimeout(() => {
+                label.textContent = 'คัดลอกโค้ด';
+            }, 2000);
+        }
+
+        // Initialize
+        recalculate();
+        updateUI();
+    </script>
+</body>
+</html>
